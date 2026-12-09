@@ -1,0 +1,77 @@
+{
+  "name": "Lemongrass Corner",
+  "note": "Sample menu. Prices are made up.",
+  "currency": "USD",
+  "sections": [
+    {
+      "name": "Small plates",
+      "items": [
+        { "name": "Fresh rolls", "description": "Rice paper, shrimp, mint, vermicelli, peanut sauce. Two per order.", "price": 9.5 },
+        { "name": "Crispy spring rolls", "description": "Cabbage, carrot, glass noodles, sweet chili sauce. Four per order.", "price": 8 },
+        { "name": "Chicken satay", "description": "Grilled skewers, peanut sauce, cucumber relish.", "price": 11 },
+        { "name": "Fried tofu", "description": "Sweet chili sauce, crushed peanuts.", "price": 7.5 },
+        { "name": "Roti with curry dip", "description": "Griddled flatbread, yellow curry.", "price": 8.5 }
+      ]
+    },
+    {
+      "name": "Soups and salads",
+      "items": [
+        { "name": "Tom yum", "description": "Hot and sour broth, lemongrass, mushroom, lime leaf. Chicken or shrimp.", "price": null, "priceText": "cup 7 / bowl 14" },
+        { "name": "Tom kha", "description": "Coconut broth, galangal, mushroom. Chicken or tofu.", "price": null, "priceText": "cup 7 / bowl 14" },
+        { "name": "Green papaya salad", "description": "Long bean, tomato, peanut, lime, dried shrimp.", "price": 12 },
+        { "name": "Larb", "description": "Minced chicken, toasted rice, mint, red onion, lime. Served with lettuce.", "price": 13.5 }
+      ]
+    },
+    {
+      "name": "Noodles",
+      "note": "Chicken, pork or tofu. Beef or shrimp add 3.",
+      "items": [
+        { "name": "Pad thai", "description": "Thin rice noodles, egg, bean sprout, chive, tamarind, peanut.", "price": 15 },
+        { "name": "Pad see ew", "description": "Wide rice noodles, egg, Chinese broccoli, sweet soy.", "price": 15 },
+        { "name": "Drunken noodles", "description": "Wide rice noodles, basil, chili, bell pepper, onion.", "price": 15.5 },
+        { "name": "Khao soi", "description": "Egg noodles in curry broth, chicken drumstick, pickled mustard greens, crispy noodles.", "price": 17 },
+        { "name": "Boat noodles", "description": "Dark spiced broth, beef, meatball, morning glory.", "price": 16.5 }
+      ]
+    },
+    {
+      "name": "Curries",
+      "note": "Served with jasmine rice. Chicken, pork or tofu. Beef or shrimp add 3.",
+      "items": [
+        { "name": "Green curry", "description": "Thai eggplant, bamboo shoot, basil.", "price": 16 },
+        { "name": "Red curry", "description": "Bamboo shoot, bell pepper, basil.", "price": 16 },
+        { "name": "Massaman curry", "description": "Potato, onion, peanut. Mild.", "price": 16.5 },
+        { "name": "Panang curry", "description": "Thick red curry, lime leaf, bell pepper.", "price": 16.5 },
+        { "name": "Pumpkin curry", "description": "Kabocha squash, red curry, basil.", "price": 17 }
+      ]
+    },
+    {
+      "name": "From the wok",
+      "note": "Served with jasmine rice.",
+      "items": [
+        { "name": "Basil stir fry", "description": "Minced chicken or pork, holy basil, chili, long bean. Fried egg add 2.", "price": 15.5 },
+        { "name": "Cashew chicken", "description": "Roasted chili paste, onion, bell pepper, cashew.", "price": 16 },
+        { "name": "Garlic pepper pork", "description": "Cilantro root, white pepper, cucumber.", "price": 15.5 },
+        { "name": "Pineapple fried rice", "description": "Shrimp, chicken, cashew, raisin, curry powder.", "price": 16.5 },
+        { "name": "Whole fried fish", "description": "Three-flavor sauce. Ask about today's fish.", "price": null, "priceText": "market price" }
+      ]
+    },
+    {
+      "name": "Sides",
+      "items": [
+        { "name": "Jasmine rice", "price": 2.5 },
+        { "name": "Sticky rice", "price": 3.5 },
+        { "name": "Peanut sauce", "price": 1.5 },
+        { "name": "Steamed vegetables", "price": 5 }
+      ]
+    },
+    {
+      "name": "Drinks and sweets",
+      "items": [
+        { "name": "Thai iced tea", "price": 5 },
+        { "name": "Thai iced coffee", "price": 5 },
+        { "name": "Lime soda", "description": "Fresh lime, soda water. Sweet, salty or both.", "price": 4.5 },
+        { "name": "Mango sticky rice", "description": "Coconut cream, toasted mung bean. When mangoes are good.", "price": 9 }
+      ]
+    }
+  ]
+}

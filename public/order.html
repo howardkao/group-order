@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Group order</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="order">
+
+<header class="page masthead" id="masthead"></header>
+
+<nav class="sections-nav" aria-label="Menu sections"><ol id="nav"></ol></nav>
+
+<main class="page menu" id="menu"></main>
+
+<div class="tray" id="tray" hidden>
+  <div class="tray-in">
+    <div class="mine" id="tray-mine"></div>
+    <button class="btn" id="open-check" type="button"></button>
+  </div>
+</div>
+
+<dialog class="join" id="join">
+  <form id="join-form">
+    <h2 id="join-title">What's your name?</h2>
+    <p id="join-sub"></p>
+    <label class="field"><span>Your name</span>
+      <input id="join-name" autocomplete="given-name" maxlength="40" required enterkeyhint="go">
+    </label>
+    <p class="error" id="join-error" role="alert"></p>
+    <button class="btn" type="submit">Join the order</button>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="sheet">
+  <form id="sheet-form" method="dialog">
+    <h2 id="sheet-name"></h2>
+    <p class="desc" id="sheet-desc"></p>
+    <p class="sheet-price" id="sheet-price"></p>
+    <div class="qty">
+      <span id="qty-label">How many</span>
+      <button type="button" id="qty-down" aria-label="One fewer">&minus;</button>
+      <output id="qty" aria-labelledby="qty-label">1</output>
+      <button type="button" id="qty-up" aria-label="One more">+</button>
+    </div>
+    <label class="field"><span>Note</span>
+      <textarea id="sheet-note" maxlength="300" placeholder="Protein, spice level, allergies, no cilantro"></textarea>
+    </label>
+    <p class="error" id="sheet-error" role="alert"></p>
+    <div class="sheet-actions">
+      <button class="btn quiet remove" type="button" id="sheet-remove">Remove</button>
+      <button class="btn quiet" type="button" id="sheet-cancel">Cancel</button>
+      <button class="btn" type="submit" id="sheet-save">Add to order</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="check" id="check">
+  <div class="check-in">
+    <div class="check-top">
+      <h2>Whole order</h2>
+      <button class="btn quiet small" type="button" id="close-check">Back to menu</button>
+    </div>
+    <p class="summary" id="check-summary"></p>
+    <div class="switch" role="group" aria-label="Group the order">
+      <button type="button" data-view="item" aria-pressed="true">By item</button>
+      <button type="button" data-view="person" aria-pressed="false">By person</button>
+    </div>
+    <div id="tally"></div>
+    <div class="check-actions" id="check-actions"></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script type="module" src="/order.js"></script>
+</body>
+</html>

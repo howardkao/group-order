@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Menu",
+  "description": "A restaurant menu as printed, in reading order. Sections and items keep the order they have on the paper menu.",
+  "type": "object",
+  "required": ["name", "sections"],
+  "additionalProperties": false,
+  "properties": {
+    "name": { "type": "string", "minLength": 1, "description": "Restaurant name." },
+    "note": { "type": "string", "description": "Optional line shown under the name, such as the location or the date the prices were read." },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "default": "USD", "description": "ISO 4217 code." },
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "items"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "description": "Section heading as printed, e.g. 'Noodles'." },
+          "note": { "type": "string", "description": "Optional text printed under the heading, e.g. 'Choice of chicken, tofu or shrimp (+3)'." },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["name"],
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string", "minLength": 1 },
+                "description": { "type": "string", "description": "Description as printed. Include choices the diner must make, since they are entered as a free-text note." },
+                "price": { "type": ["number", "null"], "minimum": 0, "description": "Price as a plain number, used for totals. Null when there is no single fixed price." },
+                "priceText": { "type": "string", "description": "Shown in place of the price when present, e.g. 'S 8 / L 11' or 'market price'." }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

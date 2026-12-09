@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+
+    // The owner is the first Google account to sign in on the home page. To change it,
+    // delete config/owner in the Firebase console and sign in again.
+    function isOwner() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/config/owner)
+        && get(/databases/$(database)/documents/config/owner).data.uid == request.auth.uid;
+    }
+
+    match /config/owner {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+    }
+
+    match /menus/{menuId} {
+      allow read, write: if isOwner();
+    }
+
+    // An order can be read only by its exact id (the unlisted link). Only the owner can list.
+    match /orders/{orderId} {
+      function order() { return get(/databases/$(database)/documents/orders/$(orderId)).data; }
+      function isOrganizer() { return signedIn() && order().organizerUid == request.auth.uid; }
+
+      allow get: if signedIn();
+      allow list, delete: if isOwner();
+      allow create: if isOwner() && request.resource.data.organizerUid == request.auth.uid;
+      allow update: if signedIn()
+        && resource.data.organizerUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['locked']);
+
+      match /people/{uid} {
+        allow read: if signedIn();
+        allow create, update: if signedIn()
+          && uid == request.auth.uid
+          && existsAfter(/databases/$(database)/documents/orders/$(orderId))
+          && request.resource.data.keys().hasOnly(['name', 'joinedAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 40;
+      }
+
+      // One line per person per menu item: the doc id is "<uid>_<itemId>".
+      match /lines/{lineId} {
+        allow read: if signedIn();
+        allow create, update: if signedIn()
+          && request.resource.data.uid == request.auth.uid
+          && lineId == request.auth.uid + '_' + request.resource.data.itemId
+          && request.resource.data.keys().hasOnly(['uid', 'itemId', 'qty', 'note'])
+          && request.resource.data.qty is int
+          && request.resource.data.qty >= 1
+          && request.resource.data.qty <= 99
+          && request.resource.data.note is string
+          && request.resource.data.note.size() <= 300
+          && (order().locked == false || isOrganizer());
+        allow delete: if signedIn()
+          && ((resource.data.uid == request.auth.uid && order().locked == false) || isOrganizer());
+      }
+    }
+  }
+}

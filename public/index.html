@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Group Order</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="page home">
+  <h1>Group Order</h1>
+  <p class="lede">Pick a menu, start an order, send the link. Everyone adds their own food when they get to it.</p>
+
+  <div id="gate" hidden>
+    <p class="lede" id="gate-msg"></p>
+    <p style="margin-top:20px"><button class="btn" type="button" id="sign-in" hidden>Sign in with Google</button>
+    <button class="btn quiet" type="button" id="gate-out" hidden>Sign out</button></p>
+  </div>
+
+  <div id="app" hidden>
+  <section aria-labelledby="h-menus">
+    <h2 id="h-menus">Start an order</h2>
+    <div id="menus"></div>
+  </section>
+
+  <section aria-labelledby="h-orders">
+    <h2 id="h-orders">Orders</h2>
+    <div id="orders"></div>
+  </section>
+
+  <section class="import" aria-labelledby="h-import">
+    <h2 id="h-import">Import a menu</h2>
+    <form id="import-form">
+      <label class="field"><span>Menu JSON</span>
+        <textarea id="import-json" spellcheck="false" required placeholder='{ "name": "Restaurant", "sections": [ { "name": "Mains", "items": [ { "name": "Dish", "description": "As printed", "price": 12.5 } ] } ] }'></textarea>
+      </label>
+      <p class="hint">Paste the output of the menu importer. It must follow <a href="/menu.schema.json">the menu format</a>.</p>
+      <p class="error" id="import-error" role="alert"></p>
+      <button class="btn" type="submit">Save menu</button>
+    </form>
+  </section>
+
+  <footer>Order links are unlisted: anyone with a link can join that order. Signed in as <span id="who"></span>. <button class="link" type="button" id="sign-out">Sign out</button></footer>
+  </div>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+<script type="module" src="/index.js"></script>
+</body>
+</html>
