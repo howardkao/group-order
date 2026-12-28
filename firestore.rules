@@ -49,6 +49,10 @@ service cloud.firestore {
       // One line per person per menu item: the doc id is "<uid>_<itemId>".
       match /lines/{lineId} {
         allow read: if signedIn();
+        function joined() { return signedIn() && exists(/databases/$(database)/documents/orders/$(orderId)/people/$(request.auth.uid)); }
+        function open() { return order().locked == false || isOrganizer(); }
+
+        // People add and annotate their own lines.
         allow create, update: if signedIn()
           && request.resource.data.uid == request.auth.uid
           && lineId == request.auth.uid + '_' + request.resource.data.itemId
@@ -58,9 +62,15 @@ service cloud.firestore {
           && request.resource.data.qty <= 99
           && request.resource.data.note is string
           && request.resource.data.note.size() <= 300
-          && (order().locked == false || isOrganizer());
-        allow delete: if signedIn()
-          && ((resource.data.uid == request.auth.uid && order().locked == false) || isOrganizer());
+          && open();
+        // Anyone who joined can change the quantity of, or remove, anyone's line.
+        allow update: if joined()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['qty'])
+          && request.resource.data.qty is int
+          && request.resource.data.qty >= 1
+          && request.resource.data.qty <= 99
+          && open();
+        allow delete: if joined() && open();
       }
     }
   }

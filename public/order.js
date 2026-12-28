@@ -1,8 +1,9 @@
 // Shared order page: browse the menu, add your own items, see the whole order.
 // Data lives in Firestore: orders/{id}, orders/{id}/people/{uid}, orders/{id}/lines/{uid_itemId}.
 import {
-  auth, db, currentUser, signInAnonymously,
-  doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, serverTimestamp,
+  auth, db, onAuthStateChanged, signInAnonymously,
+  doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, serverTimestamp, increment,
+  getDocFromServer, disableNetwork, enableNetwork,
 } from '/fb.js';
 
 const orderId = location.pathname.split('/')[2] || '';
@@ -18,6 +19,7 @@ const raw = { order: undefined, people: undefined, lines: undefined };
 let view = 'item';
 let sheetItem = null;
 let sheetQty = 1;
+let sheetMine = null;  // your line as it was when the sheet opened, if you had one
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -66,7 +68,7 @@ function compose() {
   renderMarks();
   renderTray();
   if ($('check').open) renderCheck();
-  if (!me()) askName();
+  if (!me()) askName(); else if ($('join').open) $('join').close();
 }
 
 function notFound(msg) {
@@ -184,9 +186,18 @@ function renderCheck() {
   document.querySelectorAll('.switch button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === view));
 
   const iAm = me();
-  const removable = (l) => canEdit() && (l.personId === iAm?.id || iAm?.organizer);
   const label = (p) => esc(p.name) + (p.id === iAm?.id ? ' (you)' : '');
   const amount = (it, text) => (it.price == null ? esc(longPrice(it) ? 'not totaled' : it.priceText || '') : text);
+  // Anyone in the order can change anyone's lines.
+  const controls = (l) => {
+    if (!iAm || !canEdit()) return '';
+    const what = `${esc(items.get(l.itemId).name)} for ${esc(person(l.personId).name)}`;
+    return `<span class="edit">
+      <button class="step" type="button" data-step="-1" data-line="${esc(l.id)}" aria-label="One fewer ${what}"${l.qty <= 1 ? ' disabled' : ''}>&minus;</button>
+      <span class="step-n">${l.qty}</span>
+      <button class="step" type="button" data-step="1" data-line="${esc(l.id)}" aria-label="One more ${what}"${l.qty >= 99 ? ' disabled' : ''}>+</button>
+      <button class="x" type="button" data-remove data-line="${esc(l.id)}" aria-label="Remove ${what}">Remove</button></span>`;
+  };
   let html = '';
 
   if (!order.lines.length) {
@@ -199,7 +210,7 @@ function renderCheck() {
       for (const { it, lines } of rows) {
         const t = totals(lines);
         html += `<div class="row"><span class="n">${t.count}</span><span class="what"><span class="nm">${esc(it.name)}</span>${lines.map((l) =>
-          `<span class="nt"><b>${label(person(l.personId))}</b>${l.qty > 1 ? ` &times;${l.qty}` : ''}${l.note ? `: ${esc(l.note)}` : ''}</span>`).join('')}</span><span class="amt">${amount(it, t.text)}</span></div>`;
+          `<span class="nt"><b>${label(person(l.personId))}</b>${l.qty > 1 ? ` &times;${l.qty}` : ''}${l.note ? `: ${esc(l.note)}` : ''}</span>${controls(l)}`).join('')}</span><span class="amt">${amount(it, t.text)}</span></div>`;
       }
     });
   } else {
@@ -208,7 +219,7 @@ function renderCheck() {
       if (!lines.length) continue;
       html += `<div class="group"><div class="group-head"><span>${label(p)}</span><span>${totals(lines).text}</span></div>${lines.map((l) => {
         const it = items.get(l.itemId);
-        return `<div class="row"><span class="n">${l.qty}</span><span class="what"><span class="nm">${esc(it.name)}</span>${l.note ? `<span class="nt">${esc(l.note)}</span>` : ''}</span><span class="amt">${amount(it, money((it.price || 0) * l.qty))}</span>${removable(l) ? `<button class="x" type="button" data-remove="${l.id}" aria-label="Remove ${esc(it.name)} for ${esc(p.name)}">Remove</button>` : ''}</div>`;
+        return `<div class="row"><span class="n">${l.qty}</span><span class="what"><span class="nm">${esc(it.name)}</span>${l.note ? `<span class="nt">${esc(l.note)}</span>` : ''}${controls(l)}</span><span class="amt">${amount(it, money((it.price || 0) * l.qty))}</span></div>`;
       }).join('')}</div>`;
     }
     const waiting = order.people.filter((p) => !order.lines.some((l) => l.personId === p.id));
@@ -219,7 +230,13 @@ function renderCheck() {
     html += `<div class="grand"><span>Total</span><span class="amt">${all.text}</span></div>
       <p class="foot">Before tax and tip.${all.unpriced ? ` Not counted: ${plural(all.unpriced, 'item')} without a fixed price.` : ''}</p>`;
   }
+  // Redrawing replaces the buttons, so put keyboard focus back where it was.
+  const at = document.activeElement?.closest?.('#tally [data-line]')?.dataset;
   $('tally').innerHTML = `<div class="tally">${html}</div>`;
+  if (at) {
+    const same = [...document.querySelectorAll('#tally [data-line]')].filter((b) => b.dataset.line === at.line && !b.disabled);
+    (same.find((b) => b.dataset.step === at.step) || same[0])?.focus({ preventScroll: true });
+  }
 
   $('check-actions').innerHTML = `
     ${order.lines.length ? `<button class="btn quiet" type="button" id="copy-text">Copy order as text</button>` : ''}
@@ -249,6 +266,8 @@ function orderText() {
 let toastTimer;
 function toast(msg) {
   const t = $('toast');
+  // An open dialog covers the page, so the message has to sit inside it to be seen.
+  ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(t);
   t.textContent = msg; t.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
 }
@@ -264,19 +283,23 @@ function invite() {
   else copy(url, 'Invite link copied');
 }
 
-const explain = (e) => (e?.code === 'permission-denied'
+const explain = (e) => (e?.code === 'not-found' ? 'Someone already removed that.' : e?.code === 'permission-denied'
   ? (order?.locked ? 'Ordering is closed.' : 'That change is not allowed.')
   : 'That did not save. Check your connection and try again.');
 
+// The page shows a change before the server confirms it, so say so if that takes a while.
 async function mutate(fn) {
+  const slow = setTimeout(() => toast('Still saving. Keep this page open.'), 4000);
   try { await fn(); return true; }
   catch (e) { console.error(e); toast(explain(e)); return false; }
+  finally { clearTimeout(slow); }
 }
 
 function openSheet(itemId) {
   if (!canEdit()) return toast('Ordering is closed.');
   sheetItem = items.get(itemId);
   const mine = order.lines.find((l) => l.itemId === itemId && l.personId === uid);
+  sheetMine = mine || null;
   sheetQty = mine?.qty || 1;
   $('sheet-name').textContent = sheetItem.name;
   $('sheet-desc').textContent = sheetItem.description || '';
@@ -291,7 +314,17 @@ function openSheet(itemId) {
 }
 
 const lineRef = (itemId) => doc(db, 'orders', orderId, 'lines', `${uid}_${itemId}`);
-const saveLine = () => setDoc(lineRef(sheetItem.id), { uid, itemId: sheetItem.id, qty: sheetQty, note: $('sheet-note').value.trim().slice(0, 300) });
+// Changing a line that is already gone comes back as "not allowed"; say what really happened.
+async function changeLine(ref, data) {
+  try { await updateDoc(ref, data); }
+  catch (e) { throw e?.code === 'permission-denied' && !order.lines.some((l) => l.id === ref.id) ? { code: 'not-found' } : e; }
+}
+function saveLine() {
+  const note = $('sheet-note').value.trim().slice(0, 300);
+  if (!sheetMine) return setDoc(lineRef(sheetItem.id), { uid, itemId: sheetItem.id, qty: sheetQty, note });
+  // Someone else may have changed the quantity while the sheet was open; only overwrite it if you did too.
+  return changeLine(lineRef(sheetItem.id), sheetQty === sheetMine.qty ? { note } : { note, qty: sheetQty });
+}
 
 $('menu').addEventListener('click', (e) => {
   const btn = e.target.closest('.item-btn, .mine-mark');
@@ -303,11 +336,15 @@ $('sheet-cancel').onclick = () => $('sheet').close();
 $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) $('sheet').close(); });
 $('sheet-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const adding = $('sheet-save').textContent === 'Add to order';
-  if (await mutate(saveLine)) { $('sheet').close(); toast(adding ? 'Added to order' : 'Changes saved'); }
+  const adding = !sheetMine;
+  const saved = mutate(saveLine);
+  $('sheet').close();
+  if (await saved) toast(adding ? 'Added to order' : 'Changes saved');
 });
 $('sheet-remove').onclick = async () => {
-  if (await mutate(() => deleteDoc(lineRef(sheetItem.id)))) { $('sheet').close(); toast('Removed from order'); }
+  const removed = mutate(() => deleteDoc(lineRef(sheetItem.id)));
+  $('sheet').close();
+  if (await removed) toast('Removed from order');
 };
 
 $('open-check').onclick = () => { renderCheck(); $('check').showModal(); $('check').scrollTop = 0; };
@@ -317,8 +354,11 @@ document.querySelector('.switch').addEventListener('click', (e) => {
   view = b.dataset.view; renderCheck();
 });
 $('tally').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-remove]');
-  if (b) mutate(() => deleteDoc(doc(db, 'orders', orderId, 'lines', b.dataset.remove)));
+  const b = e.target.closest('[data-line]');
+  if (!b) return;
+  const ref = doc(db, 'orders', orderId, 'lines', b.dataset.line);
+  // increment() so two people tapping at once both count.
+  mutate(() => (b.dataset.step ? changeLine(ref, { qty: increment(Number(b.dataset.step)) }) : deleteDoc(ref)));
 });
 
 // ---------- joining ----------
@@ -341,22 +381,71 @@ $('join-form').addEventListener('submit', async (e) => {
 });
 
 // ---------- start: sign in quietly, then listen for live changes ----------
-(async () => {
-  try {
-    if (!/^[A-Za-z0-9]{6,40}$/.test(orderId)) return notFound('This order link is not complete.');
-    const user = (await currentUser()) || (await signInAnonymously(auth)).user;
-    uid = user.uid;
-    const ref = doc(db, 'orders', orderId);
-    const fail = (e) => { console.error(e); if (!order) notFound('This order could not be loaded.'); };
-    const when = (p) => p.joinedAt?.toMillis?.() ?? Date.now();
-    onSnapshot(ref, (s) => { raw.order = s.exists() ? s.data() : null; compose(); }, fail);
+let stops = [];
+let retryTimer;
+
+function listen() {
+  clearTimeout(retryTimer);
+  stops.forEach((stop) => stop());
+  const ref = doc(db, 'orders', orderId);
+  // A listener that errors never comes back by itself, so start over shortly.
+  const fail = (e) => {
+    console.error(e);
+    if (!order) notFound('This order could not be loaded.');
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(listen, 3000);
+  };
+  const when = (p) => p.joinedAt?.toMillis?.() ?? Date.now();
+  stops = [
+    onSnapshot(ref, (s) => { raw.order = s.exists() ? s.data() : null; compose(); }, fail),
     onSnapshot(collection(ref, 'people'), (s) => {
       raw.people = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => when(a) - when(b));
       compose();
-    }, fail);
+    }, fail),
     onSnapshot(collection(ref, 'lines'), (s) => {
       raw.lines = s.docs.map((d) => ({ id: d.id, personId: d.data().uid, ...d.data() }));
       compose();
-    }, fail);
-  } catch (e) { console.error(e); notFound('This order could not be loaded.'); }
-})();
+    }, fail),
+  ];
+}
+
+// After a phone sleeps or changes networks the live connection can go quiet without
+// closing, and Firestore takes most of a minute to notice. Ask the server for one small
+// document; if no answer comes, reconnect, which also catches up on anything missed.
+let checking = false;
+async function checkConnection(wait) {
+  if (checking || document.hidden || !uid) return;
+  checking = true;
+  let timer;
+  try {
+    await Promise.race([
+      getDocFromServer(doc(db, 'orders', orderId, 'people', uid)),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('no answer')), wait); }),
+    ]);
+  } catch {
+    try { await disableNetwork(db); } finally { await enableNetwork(db); }
+  } finally { clearTimeout(timer); checking = false; }
+}
+
+function start() {
+  if (!/^[A-Za-z0-9]{6,40}$/.test(orderId)) return notFound('This order link is not complete.');
+  // Signing in or out on the home page in another tab changes who this tab is, too.
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      uid = null;
+      try { await signInAnonymously(auth); }
+      catch (e) { console.error(e); if (order) toast('Lost the connection. Reload the page.'); else notFound('This order could not be loaded.'); }
+      return;
+    }
+    if (user.uid === uid) return;
+    uid = user.uid;
+    raw.order = raw.people = raw.lines = undefined;
+    listen();
+  });
+  setInterval(() => checkConnection(4000), 10000);
+  const wake = () => checkConnection(2000);
+  document.addEventListener('visibilitychange', wake);
+  window.addEventListener('pageshow', (e) => { if (e.persisted) wake(); });
+  window.addEventListener('online', wake);
+}
+start();

@@ -3,7 +3,9 @@
 A shared takeout menu for group orders. The organizer imports a menu and sends a link. Everyone can add their own items and notes from their phone, and the organizer gets a live tally by dish and by person.
 
 - Organizers sign in with Google to import menus, start orders, and close ordering.
-- Guests follow an order link, enter a display name, and add or update their own quantities and notes.
+- Guests follow an order link, enter a display name, and add their own items and notes.
+- While ordering is open, anyone who has joined can change quantities or remove items for anyone, right from the whole-order view. Notes stay with whoever wrote them.
+- Changes appear live, and the page reconnects by itself after a phone sleeps or switches networks.
 - The organizer can copy the tally as text for placing the order. Each order keeps a snapshot of its menu.
 - The app uses plain HTML, CSS, and JavaScript with Firebase Hosting, Authentication, and Firestore. There is no build step.
 
@@ -21,4 +23,4 @@ A shared takeout menu for group orders. The organizer imports a menu and sends a
 
 Hosting serves the app's Firebase configuration at `/__/firebase/init.json`. For your own menus, use [the menu JSON schema](public/menu.schema.json). Items with multiple sizes or market prices can use `priceText`. A `null` numeric price leaves the item out of the calculated total.
 
-Treat an order link as an invitation. Anyone who has it can open the order and see participant names and selections. Firestore rules enforce which documents guests and the organizer can change.
+Treat an order link as an invitation. Anyone who has it can open the order, see participant names and selections, and, after entering a name, change quantities or remove items while ordering is open. Firestore rules enforce which documents guests and the organizer can change.
